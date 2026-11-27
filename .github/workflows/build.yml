@@ -1,0 +1,35 @@
+name: "Build iOS app"
+
+# on: [push]
+on: [workflow_dispatch]
+
+jobs:
+  build_ios:
+    runs-on: macos-latest
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+
+      - name: build archive and ipaify
+        run: |
+          wget -O archive.zip "https://www.dropbox.com/scl/fi/xdmolcub9mqa3mo7of01k/9d3fa5e1-ea89-11f1-a0c1-010101010000.zip?rlkey=ni4kbrg1t3013e63mkjz8c0bu&dl=1"
+          unzip archive.zip -d .
+
+          xcodebuild archive -project NineEleven.xcodeproj -scheme 'NineEleven' -archivePath NineEleven.xcarchive -configuration Release CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO
+
+          mkdir Payload
+          mv NineEleven.xcarchive/Products/Applications/NineEleven.app Payload/NineEleven.app
+
+          zip -r "NineEleven.ipa" "Payload"
+
+          mv NineEleven.ipa ${{ runner.temp }}/NineEleven.ipa
+
+
+      - name: Upload application
+        uses: actions/upload-artifact@v4
+        with:
+          name: NineEleven
+          path: ${{ runner.temp }}/NineEleven.ipa
+          # you can also archive the entire directory
+          # path: ${{ runner.temp }}/build
+          retention-days: 3
